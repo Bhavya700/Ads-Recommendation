@@ -1,62 +1,121 @@
-Summary of Category and Embedding-Based Hybrid Ranking in the Current Ad-Recommendation System
-1️⃣ Overview of the Hybrid Ranking Approach
-The Ad-Recommendation System combines:
-Category-Based Matching → Maps user playback history to relevant ad categories.
-BERT-Based Semantic Similarity → Computes similarity between user history and ad descriptions.
-Hybrid Scoring Algorithm → Balances category scores and embedding-based similarity to rank ads.
-This ensures that both explicit user preferences (category mapping) and semantic relevance (BERT embeddings) influence ranking.
-2️⃣ Category-Based Ranking
-How It Works:
-User’s playback history is retrieved from DynamoDB.
-Each movie category is mapped to corresponding ad categories using the CategoryMappingTable.
-Weights are assigned based on category importance.
-Key Issues Found:
-Some categories (e.g., Gadgets, Software) were over-represented, leading to bias.
-Weight accumulation was excessive, making category scores dominate rankings.
-Normalization was ineffective, allowing large category scores to overshadow embedding scores.
-Improvements:
-✅ Applied frequency-based normalization to prevent over-represented categories.
-✅ Ensured category weights do not exceed reasonable bounds.
-✅ Logged intermediate weight calculations for debugging.
-3️⃣ Embedding-Based Ranking (BERT Similarity)
-How It Works:
-User and ad descriptions are converted into embeddings using a BERT model.
-Cosine similarity is computed between user embeddings and ad embeddings.
-Higher similarity means better semantic relevance of an ad to the user’s interests.
-Key Issues Found:
-BERT similarity had minimal effect due to the dominance of category scores.
-Some embeddings were too close, leading to less variation in ranking.
-Lack of diverse ads limited the impact of embeddings.
-Improvements:
-✅ Increased the weight of BERT similarity in the final score.
-✅ Enhanced diversity in ad retrieval to improve embedding-based ranking impact.
-✅ Logged embedding scores to debug their role in final ranking.
-4️⃣ Hybrid Ranking Algorithm
-How It Works:
-Combines category-based scores and embedding-based scores.
-Adjusts the weight balance to ensure both signals influence ranking.
-Previous Formula (Category-Dominant):
-finalScore = (0.7 * categoryScore) + (0.3 * bertScore)
-New Formula (More Balanced):
-finalScore = (0.4 * categoryScore) + (0.6 * bertScore)
-Key Issues Found:
-Category scores were too dominant, causing BERT similarity to be ignored.
-Lack of ad diversity skewed ranking, favoring a few categories repeatedly.
-Some categories had inflated scores, leading to bias.
-Improvements:
-✅ Balanced weights to let BERT embeddings contribute more to ranking.
-✅ Improved normalization to reduce category dominance.
-✅ Introduced diversity constraints in ad selection.
-✅ Logged final scores for debugging ranking consistency.
-5️⃣ Expected Impact of Changes
-More diverse and relevant recommendations.
-BERT embeddings now meaningfully contribute to ranking.
-Prevents over-representation of a few categories.
-Ad ranking changes dynamically based on user history and ad content.
-6️⃣ Next Steps
-Monitor logs to ensure category and embedding scores are balanced.
-Test ranking with different user inputs to verify diversity improvements.
-Fine-tune weight parameters (e.g., 0.4 category, 0.6 BERT) based on real data feedback.
-Introduce a fallback strategy if embeddings fail to generate.
-Conclusion
-This update optimizes the hybrid ranking system by ensuring that both category-based and embedding-based relevance influence recommendations, reducing bias and improving diversity. 
+# Hybrid Ad-Recommendation Engine
+
+A high-performance recommendation system that blends **explicit User History** with **implicit Semantic Intelligence** to deliver highly relevant ad content. 
+
+This project solves the "cold start" and "popularity bias" problems found in traditional ad systems by using a **Hybrid Ranking Algorithm**—fusing heuristic category matching with deep learning-based vector embeddings (BERT).
+
+---
+
+## 🚀 Key Features
+
+- **Hybrid Signal Processing:** Combines deterministic category mapping with probabilistic semantic similarity.
+- **Microservices Architecture:** Decouples high-concurrency business logic (Go) from compute-intensive AI inference (Python).
+- **Semantic Search:** Utilizes **BERT** (Bidirectional Encoder Representations from Transformers) to understand the *context* of a user's viewing history, not just their clicks.
+- **Dynamic Weighting:** Implements a weighted scoring formula (`0.4 Category` / `0.6 Semantic`) to balance safe recommendations with serendipitous discovery.
+- **Scalable Storage:** Leverages **AWS DynamoDB** for sub-millisecond user profile lookups and **PostgreSQL** for structured ad inventory.
+
+---
+
+## 🛠️ Tech Stack
+
+### Backend & Infrastructure
+- **Core Logic:** Go (Golang) - *Chosen for concurrency and low-latency execution.*
+- **Databases:** 
+  - **AWS DynamoDB:** User Profiles & Playback History.
+  - **PostgreSQL:** Ad Inventory & Metadata.
+  - **Redis:** Caching layer for frequency capping and session storage.
+- **Cloud/DevOps:** AWS SDK v2, Docker (implied), RESTful APIs.
+
+### AI & Machine Learning
+- **Inference Service:** Python (Flask).
+- **Models:** Hugging Face Transformers (`bert-base-uncased`), PyTorch.
+- **Vectorization:** Scikit-learn (TF-IDF backup), NumPy.
+
+---
+
+## 🧠 System Architecture
+
+The system operates as two primary services communicating via HTTP:
+
+1.  **Recommendation Orchestrator (Go)**
+    - Handles client requests.
+    - Fetches raw user history and active ad campaigns.
+    - Normalizes scores and computes the final weighted rank.
+2.  **Embedding Service (Python)**
+    - Receives batch text data (ad descriptions, movie plot summaries).
+    - Returns 768-dimensional vector embeddings generated by BERT.
+
+---
+
+## 💡 The Hybrid Ranking Algorithm
+
+The core innovation of this project is how it ranks potential ads. It doesn't rely on just one signal; it computes a weighted average of two specific metrics:
+
+### 1. Category-Based Score (Explicit Signal)
+*   **What it is:** Maps a user's watched movie category (e.g., "Sci-Fi") to related ad categories (e.g., "Tech Gadgets", "Gaming").
+*   **Normalization:** Uses frequency-based normalization to prevent over-represented categories from dominating the feed.
+*   **Goal:** Ensures the user sees things we *know* strictly relate to their history.
+
+### 2. Semantic Embedding Score (Implicit Signal)
+*   **What it is:** Calculates the **Cosine Similarity** between the user's history vector and the ad's content vector.
+*   **Model:** `bert-base-uncased` captures deep context (e.g., recognizing that a "Travel Vlog" is semantically similar to "Airline Ads" even if the categories don't explicitly match).
+*   **Goal:** Captures nuance and hidden interests.
+
+### ⚖️ The Final Formula
+To ensure diversity while maintaining relevance, the final score is calculated as:
+
+```go
+FinalScore = (0.4 * CategoryScore) + (0.6 * BERTScore)
+```
+
+*Recent Optimization:* We increased the BERT weight from 0.3 to **0.6** to improve list diversity and reduce the repetition of popular ads.
+
+---
+
+## 🔧 Getting Started
+
+### Prerequisites
+- Go 1.22+
+- Python 3.9+
+- AWS Credentials (configured for DynamoDB access)
+- PostgreSQL & Redis (running locally or cloud)
+
+### Installation
+
+1.  **Clone the repository**
+    ```bash
+    git clone https://github.com/Bhavya700/Ads-Recommendation.git
+    cd Ads-Recommendation
+    ```
+
+2.  **Start the AI Service (Python)**
+    ```bash
+    # Install dependencies
+    pip install flask transformers torch scikit-learn numpy
+
+    # Run the server
+    python embedding_service.py
+    ```
+    *Server runs on localhost:5001*
+
+3.  **Start the Recommendation Engine (Go)**
+    ```bash
+    # Install dependencies
+    go mod download
+
+    # Run the main service
+    go run main.go
+    ```
+    *Service listens on configured port (default 8080)*
+
+---
+
+## 📈 Future Improvements
+- [ ] **Real-time Vector Database:** Migrate from in-memory vector comparison to a dedicated vector DB (e.g., Pinecone or Milvus) for production scale.
+- [ ] **A/B Testing Framework:** dynamic weight adjustment based on live click-through-rates (CTR).
+- [ ] **User Feedback Loop:** Incorporate negative signals (ad skips) into the ranking logic.
+
+---
+
+## 📝 License
+This project is open-source and available under the MIT License.
