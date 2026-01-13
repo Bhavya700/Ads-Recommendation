@@ -6,7 +6,7 @@ This project solves the "cold start" and "popularity bias" problems found in tra
 
 ---
 
-## 🚀 Key Features
+##  Key Features
 
 - **Hybrid Signal Processing:** Combines deterministic category mapping with probabilistic semantic similarity.
 - **Microservices Architecture:** Decouples high-concurrency business logic (Go) from compute-intensive AI inference (Python).
@@ -16,7 +16,7 @@ This project solves the "cold start" and "popularity bias" problems found in tra
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 ### Backend & Infrastructure
 - **Core Logic:** Go (Golang) - *Chosen for concurrency and low-latency execution.*
@@ -33,7 +33,7 @@ This project solves the "cold start" and "popularity bias" problems found in tra
 
 ---
 
-## 🧠 System Architecture
+## System Architecture
 
 The system operates as two primary services communicating via HTTP:
 
@@ -47,7 +47,7 @@ The system operates as two primary services communicating via HTTP:
 
 ---
 
-## 💡 The Hybrid Ranking Algorithm
+## The Hybrid Ranking Algorithm
 
 The core innovation of this project is how it ranks potential ads. It doesn't rely on just one signal; it computes a weighted average of two specific metrics:
 
@@ -61,7 +61,7 @@ The core innovation of this project is how it ranks potential ads. It doesn't re
 *   **Model:** `bert-base-uncased` captures deep context (e.g., recognizing that a "Travel Vlog" is semantically similar to "Airline Ads" even if the categories don't explicitly match).
 *   **Goal:** Captures nuance and hidden interests.
 
-### ⚖️ The Final Formula
+### The Final Formula
 To ensure diversity while maintaining relevance, the final score is calculated as:
 
 ```go
@@ -72,7 +72,7 @@ FinalScore = (0.4 * CategoryScore) + (0.6 * BERTScore)
 
 ---
 
-## 🔧 Getting Started
+## Getting Started
 
 ### Prerequisites
 - Go 1.22+
@@ -110,12 +110,12 @@ FinalScore = (0.4 * CategoryScore) + (0.6 * BERTScore)
 
 ---
 
-## 📈 Future Improvements
+## Future Improvements
 - [ ] **Real-time Vector Database:** Migrate from in-memory vector comparison to a dedicated vector DB (e.g., Pinecone or Milvus) for production scale.
 - [ ] **A/B Testing Framework:** dynamic weight adjustment based on live click-through-rates (CTR).
 - [ ] **User Feedback Loop:** Incorporate negative signals (ad skips) into the ranking logic.
 
 ---
 
-## 📝 License
+## License
 This project is open-source and available under the MIT License.
